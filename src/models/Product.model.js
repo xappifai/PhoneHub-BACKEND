@@ -99,11 +99,19 @@ const productSchema = new mongoose.Schema({
     type: Number,
     min: 0
   }],
+  individualPurchasePrices: [{
+    type: Number,
+    min: 0
+  }],
   colorVariant: {
     type: String,
     enum: ['same', 'different']
   },
   priceVariant: {
+    type: String,
+    enum: ['same', 'different']
+  },
+  purchasePriceVariant: {
     type: String,
     enum: ['same', 'different']
   },

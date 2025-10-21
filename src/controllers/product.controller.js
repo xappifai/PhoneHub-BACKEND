@@ -344,3 +344,71 @@ exports.exportProductsCSV = asyncHandler(async (req, res, next) => {
   res.status(200).send(csv);
 });
 
+// @desc    Check IMEI uniqueness
+// @route   POST /api/products/check-imei
+// @access  Private
+exports.checkIMEIUniqueness = asyncHandler(async (req, res, next) => {
+  const { imeiNumbers } = req.body;
+  
+  if (!imeiNumbers || !Array.isArray(imeiNumbers)) {
+    return next(new ErrorResponse('IMEI numbers array is required', 400));
+  }
+  
+  // Filter out empty IMEI numbers
+  const validImeis = imeiNumbers.filter(imei => imei && imei.trim() !== '');
+  
+  if (validImeis.length === 0) {
+    return res.status(200).json({
+      success: true,
+      data: {
+        unique: true,
+        duplicates: [],
+        existing: []
+      }
+    });
+  }
+  
+  // Check for duplicates within the provided array
+  const duplicates = [];
+  const seen = new Set();
+  
+  validImeis.forEach((imei, index) => {
+    if (seen.has(imei)) {
+      duplicates.push({ imei, index });
+    } else {
+      seen.add(imei);
+    }
+  });
+  
+  // Check if any IMEI already exists in the database
+  const existingProducts = await Product.find({
+    user: req.user.id,
+    imeiNumbers: { $in: validImeis }
+  }).select('imeiNumbers name brand model');
+  
+  const existingImeis = [];
+  existingProducts.forEach(product => {
+    product.imeiNumbers.forEach(imei => {
+      if (validImeis.includes(imei)) {
+        existingImeis.push({
+          imei,
+          productName: product.name,
+          brand: product.brand,
+          model: product.model
+        });
+      }
+    });
+  });
+  
+  const isUnique = duplicates.length === 0 && existingImeis.length === 0;
+  
+  res.status(200).json({
+    success: true,
+    data: {
+      unique: isUnique,
+      duplicates: duplicates.map(d => ({ imei: d.imei, deviceNumber: d.index + 1 })),
+      existing: existingImeis
+    }
+  });
+});
+

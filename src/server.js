@@ -25,6 +25,9 @@ const subscriptionRoutes = require('./routes/subscription.routes');
 const specsRoutes = require('./routes/specs.routes');
 const adminRoutes = require('./routes/admin.routes');
 const buyerRoutes = require('./routes/buyer.routes');
+const inquiryRoutes = require('./routes/inquiry.routes');
+const wishlistRoutes = require('./routes/wishlist.routes');
+const notificationRoutes = require('./routes/notification.routes');
 
 // Import middleware
 const errorHandler = require('./middleware/error.middleware');
@@ -35,6 +38,12 @@ const app = express();
 
 // Connect to MongoDB
 connectDB();
+
+// Initialize scheduled jobs (cron tasks)
+if (process.env.NODE_ENV !== 'test') {
+  const { initializeScheduledJobs } = require('./utils/scheduler');
+  initializeScheduledJobs();
+}
 
 // Body parser middleware
 app.use(express.json({ limit: '10mb' }));
@@ -92,6 +101,9 @@ app.use('/api/subscriptions', subscriptionRoutes);
 app.use('/api/specs', specsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/buyer', buyerRoutes);
+app.use('/api/inquiries', inquiryRoutes);
+app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // 404 handler
 app.use('*', (req, res) => {

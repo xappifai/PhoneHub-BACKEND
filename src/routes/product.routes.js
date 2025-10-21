@@ -8,7 +8,8 @@ const {
   deleteProduct,
   getInventoryStats,
   getInventoryHistory,
-  exportProductsCSV
+  exportProductsCSV,
+  checkIMEIUniqueness
 } = require('../controllers/product.controller');
 const { protect, authorize } = require('../middleware/auth.middleware');
 const {
@@ -26,6 +27,7 @@ router.use(authorize('vendor', 'admin'));
 router.get('/stats', getInventoryStats);
 router.get('/history', paginationValidation, validate, getInventoryHistory);
 router.get('/export/csv', exportProductsCSV);
+router.post('/check-imei', checkIMEIUniqueness);
 
 // CRUD routes
 router.route('/')

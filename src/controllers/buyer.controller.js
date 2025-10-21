@@ -123,6 +123,9 @@ exports.getProduct = asyncHandler(async (req, res, next) => {
   // Increment view count
   await product.incrementViews();
   
+  // Get vendor storefront (if any)
+  const storefront = await Storefront.findOne({ user: product.user._id });
+  
   res.status(200).json({
     success: true,
     data: {
@@ -145,7 +148,14 @@ exports.getProduct = asyncHandler(async (req, res, next) => {
         email: product.user.email
       },
       createdAt: product.createdAt,
-      views: product.views
+      views: product.views,
+      storefront: storefront ? {
+        _id: storefront._id,
+        subdomain: storefront.subdomain,
+        customDomain: storefront.customDomain,
+        theme: storefront.theme,
+        url: storefront.url
+      } : null
     }
   });
 });
@@ -183,7 +193,7 @@ exports.getVendors = asyncHandler(async (req, res, next) => {
   const skip = (parseInt(page) - 1) * parseInt(limit);
   
   const vendors = await User.find(query)
-    .select('businessName location email phone avatar bio createdAt')
+    .select('businessName location email phone avatar bio businessType createdAt')
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(parseInt(limit));
@@ -201,6 +211,10 @@ exports.getVendors = asyncHandler(async (req, res, next) => {
       const storefront = await Storefront.findOne({ user: vendor._id })
         .select('description categories theme logo banner rating');
       
+      // Extract URL strings from objects
+      const logoUrl = storefront?.logo?.url || (vendor.avatar?.url ? vendor.avatar.url : null);
+      const bannerUrl = storefront?.banner?.url || null;
+      
       return {
         _id: vendor._id,
         businessName: vendor.businessName,
@@ -209,13 +223,15 @@ exports.getVendors = asyncHandler(async (req, res, next) => {
         phone: vendor.phone,
         avatar: vendor.avatar,
         bio: vendor.bio,
+        businessType: vendor.businessType,
         description: storefront?.description || vendor.bio,
         categories: storefront?.categories || [],
-        logo: storefront?.logo || vendor.avatar,
-        banner: storefront?.banner,
+        logo: logoUrl,
+        banner: bannerUrl,
         rating: storefront?.rating || 0,
         totalProducts: productCount,
-        createdAt: vendor.createdAt
+        createdAt: vendor.createdAt,
+        verified: true // All active vendors are considered verified
       };
     })
   );
@@ -238,7 +254,7 @@ exports.getVendor = asyncHandler(async (req, res, next) => {
     _id: req.params.id,
     role: 'vendor',
     isActive: true
-  }).select('businessName location email phone avatar bio createdAt');
+  }).select('businessName location email phone avatar bio businessType createdAt');
   
   if (!vendor) {
     return next(new ErrorResponse('Vendor not found', 404));
@@ -269,10 +285,11 @@ exports.getVendor = asyncHandler(async (req, res, next) => {
       phone: vendor.phone,
       avatar: vendor.avatar,
       bio: vendor.bio,
+      businessType: vendor.businessType,
       description: storefront?.description || vendor.bio,
       categories: storefront?.categories || [],
-      logo: storefront?.logo || vendor.avatar,
-      banner: storefront?.banner,
+      logo: storefront?.logo?.url || (vendor.avatar?.url ? vendor.avatar.url : null),
+      banner: storefront?.banner?.url || null,
       rating: storefront?.rating || 0,
       totalProducts: productCount,
       products: products,

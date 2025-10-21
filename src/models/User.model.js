@@ -86,6 +86,35 @@ const userSchema = new mongoose.Schema({
     maxlength: [500, 'Bio cannot be more than 500 characters']
   },
   
+  // User Settings
+  settings: {
+    type: mongoose.Schema.Types.Mixed,
+    default: {}
+  },
+  
+  // Additional Profile Data
+  businessType: String,
+  taxRegistrationNumber: String,
+  locations: [{
+    name: String,
+    address: String,
+    city: String,
+    country: String,
+    isMain: Boolean
+  }],
+  bankDetails: {
+    bankName: String,
+    accountTitle: String,
+    accountNumber: String,
+    iban: String,
+    branchCode: String
+  },
+  verificationStatus: {
+    type: String,
+    enum: ['pending', 'verified', 'rejected'],
+    default: 'pending'
+  },
+  
   // Account Status
   isEmailVerified: {
     type: Boolean,
